@@ -40,4 +40,5 @@ turso db show taskmanager --url     # libsql://... → use as sqlite+libsql://<h
 turso db tokens create taskmanager
 ```
 Vercel env vars: `DATABASE_URL`, `TURSO_AUTH_TOKEN`, `APP_PASSWORD`, `SECRET_KEY`, `ALLOWED_ORIGINS` (the web app URL).
-Entrypoint is `api/index.py`; `vercel.json` routes all paths to it.
+Vercel auto-detects the FastAPI app (entrypoint `api/index.py`) and routes every path to it,
+so no `vercel.json` rewrites are needed — a rewrite to `/api/index` would make every route 404.
