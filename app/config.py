@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     token_max_age_days: int = 30
     # Comma-separated list of web origins allowed to call the API (mobile apps ignore CORS).
     allowed_origins: str = "http://localhost:5173"
+    mcp_api_key: str = "my-api-key"
 
     @property
     def cors_origins(self) -> list[str]:
