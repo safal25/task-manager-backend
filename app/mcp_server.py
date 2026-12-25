@@ -1,5 +1,6 @@
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 from app.routers.v1.tasks import home_tasks
 from app.schemas import TaskOut
 from fastapi import FastAPI
@@ -16,6 +17,14 @@ from app.schemas import TaskGroupPage,TaskGroup,TaskOut,TaskCreate,TaskUpdate
 @dataclass
 class AppContext:
     client: httpx2.AsyncClient
+
+allowed_hosts = [
+    "localhost:*",
+    "127.0.0.1:*",
+    "task-manager-backend-five-zeta.vercel.app",
+]
+
+security = TransportSecuritySettings(allowed_hosts=allowed_hosts)
 
 def create_mcp(app:FastAPI):
 
@@ -39,7 +48,7 @@ def create_mcp(app:FastAPI):
         """Used for fetching tasks that are meant to be completed today"""
 
         #Fetching auth header
-        auth_header = (ctx.headers or {}).get("authorization")
+        auth_header = (ctx.headers or {}).get("Authorization")
         headers = {"Authorization" : auth_header} if auth_header else {}
         
         client = ctx.request_context.lifespan_context.client
@@ -64,7 +73,7 @@ def create_mcp(app:FastAPI):
         """
 
         #Fetching auth header
-        auth_header = (ctx.headers or {}).get("authorization")
+        auth_header = (ctx.headers or {}).get("Authorization")
         headers = {"Authorization" : auth_header} if auth_header else {}
         
         client = ctx.request_context.lifespan_context.client
@@ -86,7 +95,7 @@ def create_mcp(app:FastAPI):
         """Use this tool for creating a new task"""
 
         #Fetching auth header
-        auth_header = (ctx.headers or {}).get("authorization")
+        auth_header = (ctx.headers or {}).get("Authorization")
         headers = {"Authorization" : auth_header} if auth_header else {}
         
         client = ctx.request_context.lifespan_context.client
@@ -105,7 +114,7 @@ def create_mcp(app:FastAPI):
         """
         
         #Fetching auth header
-        auth_header = (ctx.headers or {}).get("authorization")
+        auth_header = (ctx.headers or {}).get("Authorization")
         headers = {"Authorization" : auth_header} if auth_header else {}
         
         client = ctx.request_context.lifespan_context.client
@@ -118,7 +127,7 @@ def create_mcp(app:FastAPI):
         """Use this tool for deleting a task using task id"""
 
         #Fetching auth header
-        auth_header = (ctx.headers or {}).get("authorization")
+        auth_header = (ctx.headers or {}).get("Authorization")
         headers = {"Authorization" : auth_header} if auth_header else {}
         
         client = ctx.request_context.lifespan_context.client
