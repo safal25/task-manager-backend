@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from typing import Annotated
 from datetime import date
 from pydantic import Field
-from app.schemas import TaskGroupPage,TaskGroup,TaskOut
+from app.schemas import TaskGroupPage,TaskGroup,TaskOut,TaskCreate,TaskUpdate
 
 @dataclass
 class AppContext:
@@ -68,19 +68,64 @@ def create_mcp(app:FastAPI):
         headers = {"Authorization" : auth_header} if auth_header else {}
         
         client = ctx.request_context.lifespan_context.client
-        params = {}
-        if today:
-            params["today"] = today
-        if q:
-            params["q"] = q
-        if on:
-            params["on"] = on
-        if cursor:
-            params["limit"] = limit
+        params = {
+            k:v for k,v in {
+                "today" : today,
+                "q" : q,
+                "on" : on,
+                "cursor" : cursor,
+                "limit" : limit,
+            }.items() if v is not None}
         
         result = await client.get("/api/v1/tasks/upcoming",params=params,headers=headers)
         result.raise_for_status()
         return result.json()
+
+    @mcp.tool()
+    async def create_task(task: TaskCreate,ctx: Context[AppContext]) -> TaskOut:
+        """Use this tool for creating a new task"""
+
+        #Fetching auth header
+        auth_header = (ctx.headers or {}).get("authorization")
+        headers = {"Authorization" : auth_header} if auth_header else {}
+        
+        client = ctx.request_context.lifespan_context.client
+        result = await client.post("api/v1/tasks",headers=headers,json=task.model_dump(mode="json"))
+        result.raise_for_status()
+        return result.json()
+
+    @mcp.tool()
+    async def update_task(
+        task_id: Annotated[int,Field(description="The id of the task that needs to be update")],
+        task: TaskUpdate,
+        ctx: Context[AppContext]):
+        """
+        Use this tool for updating the tasks, the task id is required for update 
+        Do not use this tool for creating new tasks for creating new tasks use create_task
+        """
+        
+        #Fetching auth header
+        auth_header = (ctx.headers or {}).get("authorization")
+        headers = {"Authorization" : auth_header} if auth_header else {}
+        
+        client = ctx.request_context.lifespan_context.client
+        result = await client.patch(f"api/v1/tasks/{task_id}",headers=headers,json=task.model_dump(mode="json",exclude_none=True))
+        result.raise_for_status()
+        return result.json()
+
+    @mcp.tool()
+    async def delete_task(task_id: Annotated[int,Field(description="The id of the task that needs to be deleted")],ctx: Context[AppContext]):
+        """Use this tool for deleting a task using task id"""
+
+        #Fetching auth header
+        auth_header = (ctx.headers or {}).get("authorization")
+        headers = {"Authorization" : auth_header} if auth_header else {}
+        
+        client = ctx.request_context.lifespan_context.client
+        result = await client.delete(f"api/v1/tasks/{task_id}", headers=headers)
+        result.raise_for_status()
+        return result
+    
 
 
     return mcp
