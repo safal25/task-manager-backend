@@ -1,6 +1,7 @@
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.transport_security import TransportSecuritySettings
+from mcp.server.mcpserver.exceptions import ToolError
 from app.routers.v1.tasks import home_tasks
 from app.schemas import TaskOut
 from fastapi import FastAPI
@@ -31,7 +32,7 @@ def create_mcp(app:FastAPI):
     @asynccontextmanager
     async def app_lifespan(server: MCPServer) -> AsyncIterator[AppContext]:
         #creating transport
-        transport = httpx2.ASGITransport(app=app)
+        transport = httpx2.ASGITransport(app=app,raise_app_exceptions=False)
 
         #creating client
         client = httpx2.AsyncClient(transport=transport,base_url="http://internal")
@@ -52,10 +53,21 @@ def create_mcp(app:FastAPI):
         headers = {"Authorization" : auth_header} if auth_header else {}
         
         client = ctx.request_context.lifespan_context.client
+        try:
+            result = await client.get("/api/v1/tasks/home",headers=headers)
+            result.raise_for_status()
+            return result.json()
+        except httpx2.HTTPStatusError as exc:
+            status = exc.response.status_code
 
-        result = await client.get("/api/v1/tasks/home",headers=headers)
-        result.raise_for_status()
-        return result.json()
+            if 400 <= status < 500:
+                try:
+                    detail = exc.response.json().get("detail", exc.response.text)
+                except ValueError:
+                    detail = exc.response.text
+                raise ToolError(f"Request Failed {status} : {detail}") from exc
+            
+            raise ToolError(f"Internal Server Error {status}, retry later or report the issue") from exc
 
     @mcp.tool()
     async def get_upcoming_tasks(
@@ -85,10 +97,23 @@ def create_mcp(app:FastAPI):
                 "cursor" : cursor,
                 "limit" : limit,
             }.items() if v is not None}
+
         
-        result = await client.get("/api/v1/tasks/upcoming",params=params,headers=headers)
-        result.raise_for_status()
-        return result.json()
+        try:
+            result = await client.get("/api/v1/tasks/upcoming",params=params,headers=headers)
+            result.raise_for_status()
+            return result.json()
+        except httpx2.HTTPStatusError as exc:
+            status = exc.response.status_code
+
+            if 400 <= status <500:
+                try:
+                    detail = exc.response.json().get("detail", exc.response.text)
+                except ValueError:
+                    detail = exc.response.text
+                raise ToolError(f"Request Failed {status} : {detail}") from exc
+            
+            raise ToolError(f"Internal Server Error {status}, retry later or report the issue")
 
     @mcp.tool()
     async def create_task(task: TaskCreate,ctx: Context[AppContext]) -> TaskOut:
@@ -97,11 +122,24 @@ def create_mcp(app:FastAPI):
         #Fetching auth header
         auth_header = (ctx.headers or {}).get("Authorization")
         headers = {"Authorization" : auth_header} if auth_header else {}
-        
+
         client = ctx.request_context.lifespan_context.client
-        result = await client.post("api/v1/tasks",headers=headers,json=task.model_dump(mode="json"))
-        result.raise_for_status()
-        return result.json()
+
+        try:
+            result = await client.post("api/v1/tasks",headers=headers,json=task.model_dump(mode="json"))
+            result.raise_for_status()
+            return result.json()
+        except httpx2.HTTPStatusError as exc:
+            status = exc.response.status_code
+
+            if 400 <= status <500:
+                try:
+                    detail = exc.response.json().get("detail", exc.response.text)
+                except ValueError:
+                    detail = exc.response.text
+                raise ToolError(f"Request Failed {status} : {detail}") from exc
+
+            raise ToolError(f"Internal Server Error {status}, retry later or report the issue")
 
     @mcp.tool()
     async def update_task(
@@ -118,9 +156,22 @@ def create_mcp(app:FastAPI):
         headers = {"Authorization" : auth_header} if auth_header else {}
         
         client = ctx.request_context.lifespan_context.client
-        result = await client.patch(f"api/v1/tasks/{task_id}",headers=headers,json=task.model_dump(mode="json",exclude_none=True))
-        result.raise_for_status()
-        return result.json()
+
+        try:
+            result = await client.patch(f"api/v1/tasks/{task_id}",headers=headers,json=task.model_dump(mode="json",exclude_none=True))
+            result.raise_for_status()
+            return result.json()
+        except httpx2.HTTPStatusError as exc:
+            status = exc.response.status_code
+
+            if 400 <= status <500:
+                try:
+                    detail = exc.response.json().get("detail", exc.response.text)
+                except ValueError:
+                    detail = exc.response.text
+                raise ToolError(f"Request Failed {status} : {detail}") from exc
+
+            raise ToolError(f"Internal Server Error {status}, retry later or report the issue")
 
     @mcp.tool()
     async def delete_task(task_id: Annotated[int,Field(description="The id of the task that needs to be deleted")],ctx: Context[AppContext]):
@@ -131,9 +182,22 @@ def create_mcp(app:FastAPI):
         headers = {"Authorization" : auth_header} if auth_header else {}
         
         client = ctx.request_context.lifespan_context.client
-        result = await client.delete(f"api/v1/tasks/{task_id}", headers=headers)
-        result.raise_for_status()
-        return result
+
+        try:
+            result = await client.delete(f"api/v1/tasks/{task_id}", headers=headers)
+            result.raise_for_status()
+            return result
+        except httpx2.HTTPStatusError as exc:
+            status = exc.response.status_code
+
+            if 400 <= status <500:
+                try:
+                    detail = exc.response.json().get("detail", exc.response.text)
+                except ValueError:
+                    detail = exc.response.text
+                raise ToolError(f"Request Failed {status} : {detail}") from exc
+
+            raise ToolError(f"Internal Server Error {status}, retry later or report the issue")
     
 
 
